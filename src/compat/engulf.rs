@@ -32,7 +32,7 @@
  */
 
 // Checked batch window from TA-Lib PR #566, commit
-// 2ea9da4c800244d3e09a8b7ef30b340913e03b38. Only the pinned 0.8.3 contract is used.
+// 2ea9da4c800244d3e09a8b7ef30b340913e03b38. Only the pinned 0.8.4 contract is used.
 #![forbid(unsafe_code)]
 use ta_lib::{Core, OutRange};
 
@@ -123,7 +123,7 @@ mod tests {
         let info = FuncId::CDLENGULFING.info();
         assert_eq!(info.inputs.len(), 1);
         assert!(matches!(info.inputs[0].kind, InputType::Price));
-        assert_eq!(info.inputs[0].flags.0, 15);
+        assert_eq!(info.inputs[0].flags.0, 0x70f);
         assert!(info.opt_inputs.is_empty());
         assert_eq!(info.outputs.len(), 1);
         assert!(matches!(info.outputs[0].kind, OutputType::Integer));
@@ -131,7 +131,7 @@ mod tests {
     }
 
     #[test]
-    fn all_13_to_the_four_ieee_pairs_match_official_083() {
+    fn all_13_to_the_four_ieee_pairs_match_official_084() {
         let values = [
             f64::NEG_INFINITY,
             -f64::MAX,

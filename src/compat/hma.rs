@@ -624,7 +624,7 @@ mod tests {
     }
 
     #[test]
-    fn hma_dispatch_uses_exact_backport_without_prefix_restoration() {
+    fn hma_dispatch_uses_upstream_without_prefix_restoration() {
         let input: Vec<f64> = (0..128).map(|i| 100. + (i as f64).sin()).collect();
         let mut outputs = [Output::Real(vec![f64::NAN; input.len()])];
         let mut params = Params::new();
@@ -642,8 +642,8 @@ mod tests {
             unreachable!()
         };
         let mut expected = vec![f64::NAN; 128];
-        crate::native::core()
-            .hma(0, 127, &input, 20, &mut expected[22..])
+        LEGACY
+            .hma_weights(0, 127, &input, 20, &mut expected[22..])
             .unwrap();
         assert!(values
             .iter()

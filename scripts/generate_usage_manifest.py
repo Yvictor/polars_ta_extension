@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-RUST_UNEXPOSED = ['ALMA', 'ASI', 'BBW', 'CG', 'CHOP', 'CHOPTR', 'CKSP', 'CRSI', 'CTI', 'DOSC', 'EMV', 'FISHER', 'FRAMA', 'IBS', 'ICHIMOKU', 'KST', 'KSTEXT', 'KURTOSIS', 'KVO', 'MCGD', 'MEDIAN', 'PERCENTB', 'PSO', 'ROGERSSATCHELL', 'RVIR', 'SI', 'SQZMOM', 'STC', 'SWAK_2PHP', 'SWAK_BP', 'SWAK_BUTTER', 'SWAK_GAUSS', 'SWAK_HP', 'VIDYA', 'WAVETREND', 'ZIGZAG']
+RUST_UNEXPOSED = ['ALLIGATOR', 'ALMA', 'ASI', 'BBW', 'CE', 'CG', 'CHOP', 'CHOPTR', 'CKSP', 'CPR', 'CRSI', 'CTI', 'DOSC', 'EMV', 'FISHER', 'FRAMA', 'GATOR', 'IBS', 'ICHIMOKU', 'KST', 'KSTEXT', 'KURTOSIS', 'KVO', 'MACDV', 'MAENV', 'MCGD', 'MEDIAN', 'PERCENTB', 'PSO', 'PSY', 'ROGERSSATCHELL', 'RVIR', 'SHARPE', 'SI', 'SKEW', 'SORTINO', 'SQZMOM', 'SSF', 'STC', 'SWAK_2PHP', 'SWAK_BP', 'SWAK_BUTTER', 'SWAK_GAUSS', 'SWAK_HP', 'ULCER', 'ULCER_ROLL', 'VIDYA', 'WAVETREND', 'ZIGZAG']
 
 FORMS = ['positional_names', 'positional_exprs', 'keyword_names', 'keyword_exprs',
          'mixed', 'positional_parameters', 'namespace_positional_parameters', 'defaults', 'namespace_names', 'namespace_keywords', 'typed_col']
@@ -68,10 +68,10 @@ def generate():
                          'invalid': ['unknown_keyword', 'too_many_positional', 'missing_column'] +
                                     (['length_mismatch'] if count > 1 else []) +
                                     (['parameter_types'] if spec['params'] else [])}
-    result = {'schema_version': 1, 'reference': 'TA-Lib Python 0.8.1 / C 0.8.1; Rust 0.8.3 metadata',
+    result = {'schema_version': 1, 'reference': 'TA-Lib Python 0.8.1 / C 0.8.1; Rust 0.8.4 metadata',
               'integer_input_dtypes': ['Int8','UInt8','Int16','UInt16','Int32','UInt32','Int64','UInt64'],
               'numpy_real_option_types': ['float32','float64'],
-              'rust_metadata_count': 237, 'rust_additional_not_exposed': RUST_UNEXPOSED,
+              'rust_metadata_count': len(entries) + len(RUST_UNEXPOSED), 'rust_additional_not_exposed': RUST_UNEXPOSED,
               'helpers_excluded': ['col', 'get_function_groups', 'get_functions', 'get_functions_output_struct',
                                    'initialize', 'shutdown', 'version', 'register_plugin', 'parse_version', 'parse_into_expr'],
               'functions': entries}

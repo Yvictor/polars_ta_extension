@@ -1421,9 +1421,9 @@ dependencies = [
 
 [[package]]
 name = "ta-lib"
-version = "0.8.3"
+version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4da552ae932721218c73cf1124610b0ce3d5f27cc1a62342debd370cd161d922"
+checksum = "c531e32cf6d4b958cecb1899df58005b4ef1f084d1acb0b068b4d790014025c8"
 dependencies = [
  "ta-lib-dispatch",
 ]

@@ -200,7 +200,7 @@ jobs:
             differential.json
 
   benchmark:
-    name: Release benchmark / original vs delivered vs optimized adapter
+    name: Release benchmark / C vs Rust 0.8.3 vs optimized 0.8.4
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     env:
@@ -217,7 +217,7 @@ jobs:
           path: original-source
       - uses: actions/checkout@v6
         with:
-          ref: 56f6d5fb139031c20d86d7e818e7d267eb834295
+          ref: e79ac0785436bbf3ba4c411d80936f8dd4ecfa24
           path: prior-source
       - uses: actions/setup-python@v6
         with:

@@ -1,6 +1,6 @@
 # Polars Extension for Ta-Lib
 
-This branch uses the official **native Rust `ta-lib` 0.8.3 crate** for the existing
+This branch uses the official **native Rust `ta-lib` 0.8.4 crate** for the existing
 **201 batch indicators**, with explicit compatibility paths for 0.8.1 semantics.
 Python 3.10+; Polars 1.20+ and 2.x. Source builds no longer compile the C TA-Lib library.
 See [migration evidence and compatibility limits](docs/native-rust-migration.md).

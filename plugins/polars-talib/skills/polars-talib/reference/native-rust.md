@@ -1,14 +1,15 @@
 # Native Rust compatibility
 
-The backend is the official `ta-lib = 0.8.3` crate. The public inventory, Python
+The backend is the official `ta-lib = 0.8.4` crate. The public inventory, Python
 signatures, defaults, input order, Struct fields, warmups and null masks stay at
-the prior 201-function contract. Additional 0.8.3 indicators and MA types are a
+the prior 201-function contract. Additional 0.8.4 indicators and MA types are a
 separate API expansion.
 
 Compatibility paths preserve RSI=0 on a constant prefix and after NaN poisoning,
 STOCHRSI's legacy RSI dependency, extrema-index tie choices, selected window
 recovery rules, PPO/PVO's former zero-window combine rule, and the previous
-100000 period limits for PERCENTILE/PERCENTRANK/MAVP. EMA-derived functions use
+100000 period limits for PERCENTILE/PERCENTRANK/MAVP and generic MA smoothing.
+CCI preserves the original summation order for high-offset data. EMA-derived functions use
 legacy arithmetic for nonfinite, large-magnitude or long-period inputs; ADOSC
 and CMOU retain legacy arithmetic throughout. The prefix before the first
 trigger retains the normal arithmetic path so a later missing value cannot

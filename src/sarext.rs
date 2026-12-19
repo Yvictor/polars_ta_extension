@@ -224,7 +224,7 @@ mod tests {
         let info = FuncId::SAREXT.info();
         assert_eq!(info.inputs.len(), 1);
         assert!(matches!(info.inputs[0].kind, InputType::Price));
-        assert_eq!(info.inputs[0].flags.0, 6);
+        assert_eq!(info.inputs[0].flags.0, 0x706);
         assert_eq!(info.outputs.len(), 1);
         assert!(matches!(info.outputs[0].kind, OutputType::Real));
         assert_eq!(info.opt_inputs.len(), 8);

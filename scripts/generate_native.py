@@ -46,7 +46,8 @@ def generate():
               'use ta_lib::abstract_api::{InputType, OptInputType, OutputType};',
               'fn audit(id: FuncId, inputs: usize, outputs: &[OutputType], options: &[(&str, &str, bool, f64)]) {',
               'let info = id.info();',
-              'assert_eq!(info.inputs.iter().map(|i| match i.kind { InputType::Price => i.flags.0.count_ones() as usize, _ => 1 }).sum::<usize>(), inputs, "{} inputs", info.name);',
+              '// 0.8.4 sign flags (positive, negative, zero) do not consume input columns.',
+              'assert_eq!(info.inputs.iter().map(|i| match i.kind { InputType::Price => (i.flags.0 & !0x700).count_ones() as usize, _ => 1 }).sum::<usize>(), inputs, "{} inputs", info.name);',
               'assert_eq!(info.opt_inputs.len(), options.len(), "{} options", info.name);',
               'assert_eq!(info.outputs.len(), outputs.len(), "{} outputs", info.name);',
               'for (actual, expected) in info.outputs.iter().zip(outputs) { assert_eq!(std::mem::discriminant(&actual.kind), std::mem::discriminant(expected), "{} output type", info.name); }',
@@ -63,7 +64,7 @@ def generate():
         outputs = ', '.join('OutputType::'+('Real' if o['type']=='double' else 'Integer') for o in f['outputs'])
         options = []
         for p in f['params']:
-            # The adapter preserves PERCENTILE30; crate0.8.3 metadata is100.
+            # The adapter preserves PERCENTILE30; crate0.8.4 metadata is100.
             value = 100 if f['name']=='percentile' and p['name']=='timeperiod' else p['default']
             options.append(f'(\"{p["c_name"]}\", \"{p["name"]}\", {str(p["type"]=="double").lower()}, {float(value)!r})')
         lines += [f'audit(FuncId::{f["name"].upper()}, {len(f["inputs"])}, &[{outputs}], &[{", ".join(options)}]);']

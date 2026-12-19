@@ -24,7 +24,7 @@ fn initialize() {
 fn shutdown() {}
 #[pyfunction]
 fn version() -> &'static str {
-    "0.8.3 (native Rust; polars-talib compatibility)"
+    "0.8.4 (native Rust; polars-talib compatibility)"
 }
 
 #[pymodule]

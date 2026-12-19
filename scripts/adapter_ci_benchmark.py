@@ -22,7 +22,7 @@ from migration_ci_benchmark import percentile, summarize
 
 SIDES = ('original', 'prior', 'candidate')
 ORIGINAL_COMMIT = 'b2bbc26d41ec80823c8bffb0cc436a97f29911cc'
-PRIOR_COMMIT = '56f6d5fb139031c20d86d7e818e7d267eb834295'
+PRIOR_COMMIT = 'e79ac0785436bbf3ba4c411d80936f8dd4ecfa24'
 ORDERS = (
     ('original', 'prior', 'candidate'),
     ('prior', 'candidate', 'original'),
@@ -142,8 +142,8 @@ def run_setting(args, threads, affinity, *, prepare_only=False):
             raise ValueError('original or delivered source commit differs from its immutable pin')
         if not reference_run['talib'].startswith('0.8.1'):
             raise ValueError('original runtime is not the pinned C0.8.1')
-        for validation in validations.values():
-            if validation['talib'] != '0.8.3 (native Rust; polars-talib compatibility)':
+        for side, version in [('prior', '0.8.3'), ('candidate', '0.8.4')]:
+            if validations[side]['talib'] != f'{version} (native Rust; polars-talib compatibility)':
                 raise ValueError('native runtime is not the pinned compatibility adapter')
         inventory = reference_run['case_inventory']
         if inventory != requested_inventory(threads == 1, args.case_filter):

@@ -131,7 +131,7 @@ The release history and changes above describe the prior 0.2.x C releases.
 
 `scripts/api.json` is the frozen 201-function public contract from TA-Lib 0.8.1.
 `scripts/plugin_abi.json` preserves each plugin's input permutation and Struct
-field names. The 0.8.3 crate contains more indicators; expanding this inventory
+field names. The 0.8.4 crate contains more indicators; expanding this inventory
 is a separate API change. Regenerate stable wrappers and reference files with:
 
 ```sh

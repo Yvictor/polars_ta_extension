@@ -1,4 +1,4 @@
-"""HMA's bounded weight backport preserves C0.8.1 expression results."""
+"""Upstream HMA preserves C0.8.1 expression results."""
 import numpy as np
 import polars as pl
 import polars_talib as ta

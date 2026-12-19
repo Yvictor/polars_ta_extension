@@ -1,8 +1,8 @@
 # Native Rust migration
 
 This branch replaces the bundled TA-Lib 0.8.1 C build with the official pinned
-[`ta-lib = 0.8.3`](https://crates.io/crates/ta-lib/0.8.3) Rust crate. The comparison
-target is repository commit `b2bbc26d41ec80823c8bffb0cc436a97f29911cc`, not C 0.8.3.
+[`ta-lib = 0.8.4`](https://crates.io/crates/ta-lib/0.8.4) Rust crate. The comparison
+target is repository commit `b2bbc26d41ec80823c8bffb0cc436a97f29911cc`, not C 0.8.4.
 The public inventory remains 201 functions, with existing signatures, defaults,
 namespace receiver order, Struct field names, dtypes, padding and null policies.
 The extra upstream indicators and MA types are a separate API expansion.
@@ -15,7 +15,7 @@ existing Python expressions
     partition-local null masks
       safe native adapter
         immutable ta_lib::Core + per-call ParamHolder
-        selected batch-only compatibility kernels and scoped SMA/HMA backports
+        selected batch-only compatibility kernels and an SMA-MAVP backport
 ```
 
 Inputs borrow contiguous Float64 values where possible. Casts/rechunking and
@@ -33,12 +33,14 @@ lifecycle teardown. A concurrent shutdown cannot invalidate a call.
 
 ## Compatibility decisions
 
-The [upstream changelog](https://github.com/TA-Lib/ta-lib/blob/v0.8.3/CHANGELOG.md)
+The [upstream changelog](https://github.com/TA-Lib/ta-lib/blob/v0.8.4/CHANGELOG.md)
 is useful but insufficient as a differential specification. Testing and review
 found additional changes beyond those release notes.
 
 | Difference found | Compatibility handling |
 | --- | --- |
+| CCI rolls its sum in 0.8.4, which changes rounding on high-offset inputs | Sum in the original ring order. Reuse the unchanged prefix until wraparound, even before a later NaN |
+| Generic MA smoothing periods now stop at 10,000 | Preserve 100,000 for MA, BBANDS, APO, PPO, PVO, MACDEXT, STOCH, STOCHF, STOCHRSI and KDJ. For long stochastic windows, smooth raw %K with the legacy MA routines |
 | RSI constant prefix: 0 becomes 50; NaN poisoning also changes | Preserve original RSI batch arithmetic, including STOCHRSI's RSI dependency |
 | MAXINDEX/MININDEX/MINMAXINDEX ties | Preserve original index-selection algorithm; integer values remain exact |
 | CMOU/PERCENTILE recovery with NaNs | Preserve original batch behavior; CMOU always uses legacy arithmetic |
@@ -51,8 +53,7 @@ found additional changes beyond those release notes.
 
 Compatibility kernels are batch-only adaptations of the official `v0.8.1` Rust
 sources, retaining BSD attribution. Their composed EMA/MA dependencies resolve
-through the same compatibility layer. The dependency remains pinned to0.8.3; explicit SMA-MAVP and HMA batch backports
-are documented separately below. Other MA compositions retain the official crate.
+through the same compatibility layer. The dependency is pinned to 0.8.4. The SMA-MAVP backport is documented below. Other MA compositions retain the official crate.
 The routing thresholds (`abs(input) > 1024`, period > 128) are conservative,
 empirically tested choices, not a proof for every possible Float64 sequence.
 
@@ -87,7 +88,7 @@ checks separately preserve signed zeros, schema, shape, padding and null/NaN
 positions. See [CI40829706571](https://github.com/Yvictor/polars_ta_extension/actions/runs/40829706571)
 for those correctness jobs; its broad timing job timed out, so the overall run
 was not successful. Final-candidate results and artifact links belong in the
-[draft PR evidence](https://github.com/Yvictor/polars_ta_extension/pull/45).
+[PR evidence](https://github.com/Yvictor/polars_ta_extension/pull/45).
 
 The corpus includes high-offset, finite-overflow, constant/plateau, tiny-scale,
 nonfinite and MA-mode cases, long periods and partition-local reference checks.
@@ -170,7 +171,7 @@ The current CI job rebuilds three immutable sources on **one runner**:
 | Build | Source |
 | --- | --- |
 | Original C0.8.1 | `b2bbc26d41ec80823c8bffb0cc436a97f29911cc` |
-| Delivered native NaN-init | `c71cd6ecb4b48601ff409926fdb0a281505e9fec` |
+| Prior Rust 0.8.3 | `e79ac0785436bbf3ba4c411d80936f8dd4ecfa24` |
 | Candidate | Exact PR head recorded in every raw report |
 
 All portable release wheels use Rust1.90, the same compiler/Python runtime,
@@ -192,7 +193,7 @@ cumsum controls. The20-row groups are shorter than default EMA warmup and cannot
 be interpreted as a pure setup-cost estimate.
 
 Every workload is checked against original output before timing; a separate
-untimed reference checks candidate vs delivered native values and signed zeros
+untimed reference checks candidate vs prior Rust 0.8.3 values and signed zeros
 exactly. Original numerical tolerances are explicit. The full lazy `collect()`
 is timed; construction, comparison, compression and fault-counter reads are
 outside the latency timer. Raw samples, process medians, p10/p90, paired ratios,
@@ -219,7 +220,7 @@ neither is a new borrowed Arrow-buffer path or a standalone speedup claim.
 ```sh
 python scripts/adapter_ci_benchmark.py \
   --original-python /path/to/C/python --original-source /path/to/C-checkout \
-  --prior-python /path/to/delivered/python --prior-source /path/to/delivered-checkout \
+  --prior-python /path/to/prior/python --prior-source /path/to/prior-checkout \
   --candidate-python /path/to/candidate/python --candidate-source /path/to/candidate-checkout \
   --output benchmark-results --rounds 6 --repeats 51 --thread-counts 1 4
 ```
@@ -235,25 +236,15 @@ The wheel and sdist were built locally; generators and Rust formatting were
 checked. The final-head CI matrix validates other CPUs/OSes, Python versions and
 Polars 1.20/1.44/2.x. Passing sampled coverage does not prove every parameter
 combination, every finite value, or every future Polars ABI. No release, merge,
-deployment or credential/security change is part of this draft.
+deployment or credential/security change is part of this change.
 
-## HMA weights-only backport
+## HMA dispatch
 
-The explicit HMA expression uses a BSD-attributed copy of the pinned0.8.3 batch
-method with multiplier-only weights kept as exactly representable floating-point
-integers. Indices, rings, validations, arithmetic order and signatures stay the
-same. Renamed internal helpers prevent this route from shadowing HMA calls inside
-other MA compositions. All inputs use this exact-operation path, so it does not
-need finite-prefix restoration.
-
-[Upstream draft565](https://github.com/TA-Lib/ta-lib/pull/565) contains the canonical
-change and [completed kernel CI](https://github.com/Yvictor/polars_ta_extension/actions/runs/40859198225).
-The default-period1m kernel improves7.86% on that runner, with remaining C and
-control caveats in the draft. Those Rust1.97 kernel results do not establish the
-effect of this Rust1.90 Polars backport; the final three-build query CI measures
-that separately. Local exact checks cover period2703/2704,100000, IEEE values,
-output guards and ordinary native windows. The public API and missing-value
-contract are unchanged.
+The explicit HMA expression uses the 0.8.4 batch implementation. The earlier
+0.8.3 weights backport is compiled only for Rust tests as a reference for
+range checks, warmup alignment, IEEE values, buffer guards and exact results.
+The Python tests also compare against C 0.8.1 for grouped and dense inputs,
+including periods 2703, 2704 and 100000.
 
 ## Normalized fixed-bound MAVP
 

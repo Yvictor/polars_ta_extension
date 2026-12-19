@@ -249,13 +249,13 @@ fn multi_output_materialization_probe() {
                 }
             };
             for _ in 0..256 {
-                black_box(materialize());
+                let _ = black_box(materialize());
             }
             let samples = (0..9)
                 .map(|_| {
                     let start = Instant::now();
                     for _ in 0..2000 {
-                        black_box(materialize());
+                        let _ = black_box(materialize());
                     }
                     start.elapsed().as_nanos() as f64 / 2000.
                 })

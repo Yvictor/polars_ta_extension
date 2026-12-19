@@ -92,7 +92,8 @@ def test_controller_uses_fresh_single_case_children_and_keeps_goldens(modules, m
                     checked_values=1000 if timed else (0 if side=='original' else 1001000),
                     case_filters=[selected], case_inventory=inventory,
                     exact_reference='--exact-reference' in command,
-                    talib='0.8.1 test fixture' if side=='original' else '0.8.3 (native Rust; polars-talib compatibility)',
+                    talib='0.8.1 test fixture' if side=='original' else
+                          ('0.8.3' if side=='prior' else '0.8.4') + ' (native Rust; polars-talib compatibility)',
                     results={selected: entry} if timed else {})
         Path(command[command.index('--output')+1]).write_text(json.dumps(data))
     monkeypatch.setattr(controller.subprocess, 'run', fake_child)

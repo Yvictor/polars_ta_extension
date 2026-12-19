@@ -1,11 +1,13 @@
-//! Legacy semantics absent from ta-lib 0.8.3. All code uses checked slices.
+//! Legacy semantics absent from ta-lib 0.8.4. All code uses checked slices.
 //! Batch-only kernels cite pinned upstream sources and retain their BSD notices.
-//! Normal inputs use 0.8.3 except explicit compatibility and backported SMA/HMA routes.
+//! Normal inputs use 0.8.4 except explicit compatibility and backported SMA routes.
 #![allow(non_snake_case)]
 use ta_lib::{Core, MAType, OutRange, RetCode};
+mod cci;
 mod cmou;
 mod correl;
 mod engulf;
+#[cfg(test)]
 mod hma;
 mod mavp;
 mod mavp_sma;
@@ -55,6 +57,7 @@ impl CompatCore {
 pub static LEGACY: CompatCore = CompatCore;
 use crate::native::{Output, Param, Params};
 mod guarded;
+mod long_ma;
 use ta_lib::abstract_api::FuncId;
 fn int(p: &Params, key: &str, default: i32) -> i32 {
     match p.get(key) {
@@ -84,7 +87,7 @@ pub fn lookback(id: FuncId, p: &Params) -> Option<Result<usize, RetCode>> {
                 Err(e) => return Some(Err(e)),
             },
         ),
-        _ => return None,
+        _ => return long_ma::lookback(id, p),
     })
 }
 
@@ -102,6 +105,9 @@ pub fn call(
     offset: usize,
 ) -> Option<CompatCall> {
     use FuncId::*;
+    if let Some(call) = long_ma::stochastic(id, p, input, outputs, offset) {
+        return Some(call);
+    }
     if let Some(result) = guarded::guarded_call(id, input, p, outputs, offset) {
         return Some(CompatCall {
             result,
@@ -126,7 +132,7 @@ pub fn call(
     }
     if let (HMA, [Output::Real(out)]) = (id, &mut *outputs) {
         return Some(CompatCall {
-            result: LEGACY.hma_weights(
+            result: crate::native::core().hma(
                 0,
                 input[0].len() - 1,
                 input[0],
@@ -196,6 +202,9 @@ pub fn call(
     // path below. Only PERCENTILE needs another nonfinite classification.
     let nonfinite = id == PERCENTILE && input.iter().any(|s| s.iter().any(|v| !v.is_finite()));
     let result = match (id, outputs) {
+        (CCI, [Output::Real(out)]) => {
+            cci::call(input, int(p, "timeperiod", 14), &mut out[offset..])
+        }
         (RSI, [Output::Real(out)]) => LEGACY.rsi(0, end, input[0], period, &mut out[offset..]),
         (STOCHRSI, [Output::Real(k), Output::Real(d)]) => LEGACY.stochrsi(
             0,
@@ -314,7 +323,7 @@ pub fn native_prefix(id: FuncId, input: &[&[f64]], p: &Params) -> Option<usize> 
     use FuncId::*;
     if matches!(
         id,
-        RSI | STOCHRSI | MAXINDEX | MININDEX | MINMAXINDEX | ADOSC | CMOU
+        CCI | RSI | STOCHRSI | MAXINDEX | MININDEX | MINMAXINDEX | ADOSC | CMOU
     ) {
         return None;
     }

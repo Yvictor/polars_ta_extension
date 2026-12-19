@@ -115,3 +115,49 @@ def test_future_large_observation_does_not_change_prefix_routing():
     clean=pl.DataFrame({'close':close})
     missing=clean.with_columns(pl.when(pl.int_range(pl.len())==85).then(None).otherwise(pl.col('close')).alias('close'))
     assert clean.select(ta.macd()).head(85).equals(missing.select(ta.macd()).head(85))
+
+
+# 0.8.4 lowered generic MA limits. Check each affected option with enough
+# observations to exercise the kernel as well as its lookback.
+LONG_MA_OPTIONS = [
+    ("ma", "timeperiod"), ("bbands", "timeperiod"),
+    *((name, key) for name in ("apo", "ppo", "pvo", "macdext")
+      for key in ("fastperiod", "slowperiod")),
+    ("macdext", "signalperiod"),
+    *((name, key) for name in ("stoch", "kdj")
+      for key in ("slowk_period", "slowd_period")),
+    ("stochf", "fastd_period"), ("stochrsi", "fastd_period"),
+]
+
+
+@pytest.mark.parametrize("name,key", LONG_MA_OPTIONS)
+@pytest.mark.parametrize("period", [10001, 100000])
+def test_long_ma_periods_against_original(name, key, period):
+    spec = next(f for f in probe.API if f["name"] == name)
+    data = probe.frame(period + 64)
+    params = {key: period}
+    actual = data.select(probe.expression(spec, params)).to_series()
+    fields = actual.struct.unnest().get_columns() if isinstance(actual.dtype, pl.Struct) else [actual]
+    inputs = [data[probe.column(i)].to_numpy() for i in spec["inputs"]]
+    expected = getattr(talib, name.upper())(*inputs, **params)
+    for field, old in zip(fields, expected if isinstance(expected, tuple) else (expected,), strict=True):
+        assert np.isfinite(old).any()
+        np.testing.assert_allclose(field.to_numpy(), old, rtol=1e-10, atol=1e-10, equal_nan=True)
+
+
+@pytest.mark.parametrize("name,key", LONG_MA_OPTIONS)
+def test_long_ma_periods_reject_out_of_range_even_on_short_inputs(name, key):
+    spec = next(f for f in probe.API if f["name"] == name)
+    with pytest.raises(pl.exceptions.ComputeError):
+        probe.frame(2).select(probe.expression(spec, {key: 100001}))
+
+
+@pytest.mark.parametrize("period", [2, 5, 14, 31, 101])
+@pytest.mark.parametrize("pattern", ["micro_offset", "high_offset", "nan", "tiny", "constant"])
+def test_cci_preserves_circular_sum_order(period, pattern):
+    data = probe.frame(512, pattern)
+    expected = talib.CCI(*(data[c].to_numpy() for c in ("high", "low", "close")), timeperiod=period)
+    actual = data.select(ta.cci(timeperiod=period)).to_series().to_numpy()
+    np.testing.assert_array_equal(actual, expected)
+    zeros = expected == 0
+    np.testing.assert_array_equal(np.signbit(actual[zeros]), np.signbit(expected[zeros]))

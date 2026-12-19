@@ -32,7 +32,7 @@ def df_ohlc(request, df_base: pl.DataFrame):
     )
 
 def test_version():
-    assert plta.__talib_version__[:5] == "0.8.3"
+    assert plta.__talib_version__[:5] == "0.8.4"
 
 
 def test_ta_has_impl():
