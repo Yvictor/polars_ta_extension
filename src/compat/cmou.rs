@@ -173,54 +173,35 @@ impl CompatCore {
             outReal[outIdx] = 0.0;
             outIdx += 1;
         }
-        // Slide the window forward one bar at a time.
-        today += 1;
-        while today <= endIdx {
-            // Drop the oldest change: inReal[trailingIdx] - inReal[trailingIdx-1].
-            // inReal[trailingIdx-1] comes from the cache (already overwritten when
-            // outReal == inReal); inReal[trailingIdx] is read here, before this
-            // iteration writes outReal[outIdx], so it is still the original price.
-            tempReal = inReal[trailingIdx];
-            diff = tempReal - trailingValue;
-            trailingValue = tempReal;
-            trailingIdx += 1;
-            if diff > 0.0 {
-                upSum -= diff;
-            } else if diff < 0.0 {
-                downSum += diff;
-            }
-            // Add the newest change: inReal[today] - inReal[today-1].
-            tempReal = inReal[today];
-            diff = tempReal - prevValue;
-            prevValue = tempReal;
-            if diff > 0.0 {
-                upSum += diff;
-            } else if diff < 0.0 {
-                downSum -= diff;
-            }
-            // Once a whole period of flat bars has gone by, every change in the
-            // window is exactly zero, so both sums are known to be exactly zero and
-            // the residue can be dropped.
-            if diff == 0.0 {
-                nullRun += 1;
-            } else {
-                nullRun = 0;
-            }
-            if nullRun >= ((optInTimePeriod) as usize) {
-                nullRun = (optInTimePeriod) as usize;
-                upSum = 0.0;
-                downSum = 0.0;
+        // The lookback and output guard prove all three windows have the
+        // same width. Select gains and losses separately: an unordered change
+        // contributes to neither sum, but still interrupts a flat run.
+        let count = endIdx - today;
+        let incoming = &inReal[today + 1..][..count];
+        let outgoing = &inReal[trailingIdx..][..count];
+        for ((&old, &new), result) in outgoing.iter().zip(incoming).zip(&mut outReal[1..=count]) {
+            let leaving = old - trailingValue;
+            trailingValue = old;
+            let entering = new - prevValue;
+            prevValue = new;
+            upSum -= if leaving > 0. { leaving } else { 0. };
+            downSum += if leaving < 0. { leaving } else { 0. };
+            upSum += if entering > 0. { entering } else { 0. };
+            downSum -= if entering < 0. { entering } else { 0. };
+
+            nullRun = if entering == 0. { nullRun + 1 } else { 0 };
+            if nullRun >= optInTimePeriod as usize {
+                upSum = 0.;
+                downSum = 0.;
             }
             sum = upSum + downSum;
-            if sum > 0.0 {
-                outReal[outIdx] = 100.0 * (upSum - downSum) / sum;
-                outIdx += 1;
+            *result = if sum > 0. {
+                100. * (upSum - downSum) / sum
             } else {
-                outReal[outIdx] = 0.0;
-                outIdx += 1;
-            }
-            today += 1;
+                0.
+            };
         }
+        outIdx += count;
         (*outBegIdx) = startIdx;
         (*outNBElement) = outIdx;
         return RetCode::Success;

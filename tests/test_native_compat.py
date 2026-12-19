@@ -161,3 +161,16 @@ def test_cci_preserves_circular_sum_order(period, pattern):
     np.testing.assert_array_equal(actual, expected)
     zeros = expected == 0
     np.testing.assert_array_equal(np.signbit(actual[zeros]), np.signbit(expected[zeros]))
+
+
+@pytest.mark.parametrize("period", [2, 14, 63])
+def test_cmou_preserves_flat_runs_and_unordered_changes(period):
+    values = np.random.default_rng(47).standard_normal(700).cumsum()
+    values[100:220] = 0.
+    values[224:228] = [-0., np.nan, -1., np.inf]
+    values[300:430] = 100.
+    values[494:499] = [1e300, 1e-300, 0., -0., -1e300]
+    expected = talib.CMOU(values, timeperiod=period)
+    actual = pl.DataFrame({"close": values}).select(ta.cmou(timeperiod=period)).to_series().to_numpy()
+    np.testing.assert_array_equal(actual, expected)
+    np.testing.assert_array_equal(np.signbit(actual[expected == 0]), np.signbit(expected[expected == 0]))

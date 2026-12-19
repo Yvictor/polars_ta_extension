@@ -146,7 +146,10 @@ pub fn compute<const INPUTS: usize, const OUTPUTS: usize>(
     if id == FuncId::ADD && lookback == 0 && OUTPUTS == 1 {
         if let [left, right] = slices.as_slice() {
             if let Some(values) = add_output::try_build(left, right, begin) {
-                return Ok(Series::from_vec(names.first().copied().unwrap_or(""), values));
+                return Ok(Series::from_vec(
+                    names.first().copied().unwrap_or(""),
+                    values,
+                ));
             }
         }
     }

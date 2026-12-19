@@ -112,7 +112,7 @@ impl Stochastic {
         let mut smooth = vec![0.; close.len()];
         let raw_range = LEGACY.stochf(
             0,
-            close.len() - 1,
+            close.len().checked_sub(1).ok_or(RetCode::BadParam)?,
             high,
             low,
             close,
@@ -124,7 +124,7 @@ impl Stochastic {
         )?;
         let kr = LEGACY.ma(
             0,
-            raw_range.count - 1,
+            raw_range.count.checked_sub(1).ok_or(RetCode::BadParam)?,
             &raw,
             self.k.0,
             self.k.1,
@@ -132,12 +132,16 @@ impl Stochastic {
         )?;
         let dr = LEGACY.ma(
             0,
-            kr.count - 1,
+            kr.count.checked_sub(1).ok_or(RetCode::BadParam)?,
             &smooth,
             self.d.0,
             self.d.1,
             &mut d[offset..],
         )?;
+        let begin = self.lookback()?;
+        if dr.count != input[0].len().saturating_sub(begin) || dr.beg_idx + dr.count != kr.count {
+            return Err(RetCode::InternalError);
+        }
         let k = &mut k[offset..offset + dr.count];
         k.copy_from_slice(&smooth[dr.beg_idx..dr.beg_idx + dr.count]);
         if let [Output::Real(j)] = rest {
@@ -146,7 +150,7 @@ impl Stochastic {
             }
         }
         Ok(OutRange {
-            beg_idx: self.lookback()?,
+            beg_idx: begin,
             count: dr.count,
         })
     }

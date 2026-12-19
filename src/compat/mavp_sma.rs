@@ -440,7 +440,11 @@ mod tests {
                             let mut price: Vec<_> = (0..n)
                                 .map(|i| {
                                     if price_pattern == 1 {
-                                        if i % 2 == 0 { -0. } else { 0. }
+                                        if i % 2 == 0 {
+                                            -0.
+                                        } else {
+                                            0.
+                                        }
                                     } else {
                                         100. + (i % 17) as f64 / 100.
                                     }
@@ -454,15 +458,22 @@ mod tests {
                             let mut expected = vec![POISON; n + 8];
                             let mut actual = expected.clone();
                             let old = core.mavp(
-                                0, n - 1, &price, &periods, min, max,
-                                MAType::SMA, &mut expected,
+                                0,
+                                n - 1,
+                                &price,
+                                &periods,
+                                min,
+                                max,
+                                MAType::SMA,
+                                &mut expected,
                             );
                             let new = call(&price, &periods, min, max, &mut actual);
                             assert_eq!(old, new);
                             assert!(expected.iter().zip(&actual).all(|(&a, &b)| same(a, b)),
                                 "n{n}/{min}/{max}/period{period_pattern}/change{change:?}/price{price_pattern}");
                             let range = new.unwrap();
-                            assert!(actual[range.count..].iter()
+                            assert!(actual[range.count..]
+                                .iter()
                                 .all(|v| v.to_bits() == POISON.to_bits()));
                             checked += 1;
                         }
@@ -472,5 +483,4 @@ mod tests {
         }
         assert_eq!(checked, 1152);
     }
-
 }
